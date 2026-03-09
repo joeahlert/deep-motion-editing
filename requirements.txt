@@ -1,0 +1,9 @@
+torch>=1.5.0
+numpy<2.0
+scipy
+PyYAML
+tensorboardX
+tqdm
+matplotlib<3.8
+scikit-learn
+tikzplotlib

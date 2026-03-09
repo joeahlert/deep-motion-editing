@@ -1,0 +1,57 @@
+train:
+  num_clips: 18835
+  distribution:
+    Angry: 963
+    Depressed: 1131
+    Drunk: 1214
+    FemaleModel: 1260
+    Happy: 1053
+    Heavy: 1384
+    Hurried: 665
+    Lazy: 1487
+    Neutral: 927
+    Old: 1434
+    Proud: 1212
+    Robot: 1697
+    Sneaky: 733
+    Soldier: 1224
+    Strutting: 1230
+    Zombie: 1221
+test:
+  num_clips: 256
+  distribution:
+    Angry: 13
+    Depressed: 16
+    Drunk: 16
+    FemaleModel: 17
+    Happy: 14
+    Heavy: 19
+    Hurried: 9
+    Lazy: 20
+    Neutral: 13
+    Old: 19
+    Proud: 17
+    Robot: 23
+    Sneaky: 10
+    Soldier: 17
+    Strutting: 16
+    Zombie: 17
+trainfull:
+  num_clips: 2450
+  distribution:
+    Angry: 125
+    Depressed: 148
+    Drunk: 158
+    FemaleModel: 164
+    Happy: 137
+    Heavy: 180
+    Hurried: 87
+    Lazy: 194
+    Neutral: 121
+    Old: 186
+    Proud: 158
+    Robot: 220
+    Sneaky: 95
+    Soldier: 159
+    Strutting: 159
+    Zombie: 159

@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep Motion Editor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface-2: #1a1a26;
+    --surface-3: #22222e;
+    --border: #2a2a3a;
+    --border-hover: #3a3a5a;
+    --text: #e8e8f0;
+    --text-dim: #8888a0;
+    --accent: #6c5ce7;
+    --accent-glow: rgba(108, 92, 231, 0.3);
+    --accent-2: #00cec9;
+    --accent-2-glow: rgba(0, 206, 201, 0.3);
+    --danger: #ff6b6b;
+    --success: #51cf66;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  header {
+    padding: 24px 40px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: linear-gradient(180deg, rgba(108,92,231,0.06) 0%, transparent 100%);
+  }
+
+  header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  header h1 span { color: var(--accent); }
+
+  header .subtitle {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .app-layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    min-height: calc(100vh - 73px);
+  }
+
+  .sidebar {
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    background: var(--surface);
+  }
+
+  .panel {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .panel-header .step {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    transition: all 0.3s;
+  }
+
+  .panel-header .step.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+
+  .panel-header .step.done {
+    background: var(--success);
+    border-color: var(--success);
+  }
+
+  .panel-header h2 {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .panel-header .selection {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--accent-2);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .panel-body {
+    padding: 0 20px 20px;
+  }
+
+  .select-dropdown {
+    width: 100%;
+    padding: 12px 14px;
+    padding-right: 36px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238888a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+
+  .select-dropdown:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .select-dropdown option {
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 8px;
+  }
+
+  .select-dropdown option:checked {
+    background: var(--accent);
+    color: white;
+  }
+
+  .viewer-area {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: var(--bg);
+  }
+
+  .viewer-toolbar {
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+  }
+
+  .viewer-toolbar .view-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .viewer-tabs {
+    display: flex;
+    gap: 4px;
+    margin-left: 12px;
+  }
+
+  .viewer-tab {
+    padding: 6px 14px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .viewer-tab:hover { border-color: var(--border-hover); color: var(--text); }
+  .viewer-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  .btn {
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 2px 12px var(--accent-glow);
+  }
+  .btn-primary:hover {
+    box-shadow: 0 4px 20px var(--accent-glow);
+    transform: translateY(-1px);
+  }
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn-secondary {
+    background: var(--surface-3);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--border-hover); }
+
+  .btn-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+  }
+
+  .viewer-canvas {
+    flex: 1;
+    position: relative;
+  }
+
+  .viewer-canvas canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .empty-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: var(--text-dim);
+  }
+
+  .empty-state .empty-icon {
+    font-size: 56px;
+    opacity: 0.2;
+  }
+
+  .empty-state p {
+    font-size: 14px;
+    max-width: 280px;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .status-bar {
+    padding: 8px 24px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    display: inline-block;
+  }
+
+  .status-dot.busy {
+    background: var(--accent);
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 10, 15, 0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    z-index: 10;
+    backdrop-filter: blur(4px);
+  }
+
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-overlay p {
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+
+  .playback-controls {
+    padding: 12px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+  }
+
+  .playback-controls button {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .playback-controls button:hover {
+    border-color: var(--accent);
+    background: var(--surface-3);
+  }
+
+  .timeline {
+    flex: 1;
+    height: 4px;
+    background: var(--surface-3);
+    border-radius: 2px;
+    position: relative;
+    cursor: pointer;
+  }
+
+  .timeline-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.05s linear;
+  }
+
+  .timeline-label {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-dim);
+    min-width: 80px;
+    text-align: right;
+  }
+
+  .speed-control {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-dim);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    transition: all 0.2s;
+  }
+
+  .speed-control:hover { border-color: var(--accent); }
+
+  .model-panel {
+    border-top: 2px solid var(--border);
+    margin-top: auto;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 0;
+  }
+
+  .toggle-row label {
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle-switch {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  .toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--surface-3);
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    top: 2px;
+    left: 2px;
+    transition: all 0.25s;
+  }
+
+  .toggle-switch input:checked + .toggle-slider {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .toggle-switch input:checked + .toggle-slider::before {
+    background: white;
+    transform: translateX(18px);
+  }
+
+  .model-select-row {
+    padding-top: 10px;
+  }
+
+  .sidebar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .sidebar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .sidebar::-webkit-scrollbar-thumb {
+    background: var(--surface-3);
+    border-radius: 3px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span>Deep</span> Motion Editor</h1>
+  <div class="subtitle" id="status-text"><span class="status-dot"></span> ready</div>
+</header>
+
+<div class="app-layout">
+  <div class="sidebar">
+    <!-- Dataset selector -->
+    <div class="panel" id="panel-dataset">
+      <div class="panel-header">
+        <div class="step active" id="step-0">DS</div>
+        <h2>Dataset</h2>
+        <span class="selection" id="dataset-label"></span>
+      </div>
+      <div class="panel-body">
+        <select class="select-dropdown" id="dataset-select">
+          <option value="" disabled selected>Loading datasets...</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Retargeting panels (shown for Mixamo) -->
+    <div id="retarget-panels">
+      <div class="panel" id="panel-character">
+        <div class="panel-header">
+          <div class="step" id="step-1">1</div>
+          <h2>Source Character</h2>
+          <span class="selection" id="character-label"></span>
+        </div>
+        <div class="panel-body">
+          <select class="select-dropdown" id="character-select">
+            <option value="" disabled selected>Choose source character...</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-motion">
+        <div class="panel-header">
+          <div class="step" id="step-2">2</div>
+          <h2>Motion</h2>
+          <span class="selection" id="motion-label"></span>
+        </div>
+        <div class="panel-body">
+          <select class="select-dropdown" id="motion-select">
+            <option value="" disabled selected>Choose a character first...</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-target">
+        <div class="panel-header">
+          <div class="step" id="step-3">3</div>
+          <h2>Target Character</h2>
+          <span class="selection" id="target-label"></span>
+        </div>
+        <div class="panel-body">
+          <select class="select-dropdown" id="target-select">
+            <option value="" disabled selected>Choose target character...</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-retarget">
+        <div class="panel-body" style="padding-top: 16px">
+          <button class="btn btn-primary" id="btn-retarget" disabled style="width:100%;justify-content:center;padding:12px">
+            Retarget Motion
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Style transfer panels (shown for BFA/Xia) -->
+    <div id="style-panels" style="display:none">
+      <div class="panel" id="panel-style">
+        <div class="panel-header">
+          <div class="step" id="step-style-1">1</div>
+          <h2>Style</h2>
+          <span class="selection" id="style-label"></span>
+        </div>
+        <div class="panel-body">
+          <select class="select-dropdown" id="style-select">
+            <option value="" disabled selected>Choose a style...</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-style-clip">
+        <div class="panel-header">
+          <div class="step" id="step-style-2">2</div>
+          <h2>Clip</h2>
+          <span class="selection" id="clip-label"></span>
+        </div>
+        <div class="panel-body">
+          <select class="select-dropdown" id="clip-select">
+            <option value="" disabled selected>Select a style first...</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- CMU panels (shown for CMU MoCap) -->
+    <div id="cmu-panels" style="display:none">
+      <div class="panel" id="panel-cmu-subject">
+        <div class="panel-header">
+          <div class="step" id="step-cmu-1">1</div>
+          <h2>Subject</h2>
+          <span class="selection" id="cmu-subject-label"></span>
+        </div>
+        <div class="panel-body">
+          <select class="select-dropdown" id="cmu-subject-select">
+            <option value="" disabled selected>Choose a subject...</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-cmu-motion">
+        <div class="panel-header">
+          <div class="step" id="step-cmu-2">2</div>
+          <h2>Motion</h2>
+          <span class="selection" id="cmu-motion-label"></span>
+        </div>
+        <div class="panel-body">
+          <select class="select-dropdown" id="cmu-motion-select">
+            <option value="" disabled selected>Select a subject first...</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Model View (global, always visible) -->
+    <div class="panel model-panel" id="panel-model">
+      <div class="panel-header">
+        <div class="step" id="step-model">3D</div>
+        <h2>Character Model</h2>
+      </div>
+      <div class="panel-body">
+        <div class="toggle-row">
+          <span class="toggle-switch">
+            <input type="checkbox" id="model-toggle">
+            <span class="toggle-slider"></span>
+          </span>
+          <label for="model-toggle">Show character model</label>
+        </div>
+        <div class="model-select-row">
+          <select class="select-dropdown" id="model-select">
+            <option value="" disabled selected>Loading models...</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="viewer-area">
+    <div class="viewer-toolbar">
+      <span class="view-label">VIEWER</span>
+      <div class="btn-actions">
+        <button class="btn btn-secondary" id="btn-download" style="display:none">Download .bvh</button>
+      </div>
+    </div>
+
+    <div class="viewer-canvas" id="viewer-container">
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">&#9634;</div>
+        <p>Select a character and motion to preview the animation</p>
+      </div>
+    </div>
+
+    <div class="playback-controls" id="playback" style="display:none">
+      <button id="btn-play" title="Play/Pause">&#9654;</button>
+      <button id="btn-restart" title="Restart">&#8634;</button>
+      <div class="timeline" id="timeline">
+        <div class="timeline-fill" id="timeline-fill"></div>
+      </div>
+      <div class="timeline-label" id="frame-label">0 / 0</div>
+      <div class="speed-control" id="speed-control" title="Click to cycle speed">1.0x</div>
+    </div>
+
+    <div class="loading-overlay" id="loading" style="display:none">
+      <div class="spinner"></div>
+      <p id="loading-text">Running retargeting...</p>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://esm.sh/three@0.162.0",
+    "three/addons/": "https://esm.sh/three@0.162.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { BVHLoader } from 'three/addons/loaders/BVHLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+const API = '';
+
+const BONE_RADIUS = {
+  hips: 4.5, pelvis: 3.5,
+  spine: 4, spine1: 3.8, spine2: 3.5,
+  neck: 2.2, neck1: 2, head: 5,
+  leftshoulder: 2.5, rightshoulder: 2.5,
+  leftarm: 2.2, rightarm: 2.2,
+  leftforearm: 1.8, rightforearm: 1.8,
+  lefthand: 1.5, righthand: 1.5,
+  leftupleg: 3, rightupleg: 3,
+  leftleg: 2.2, rightleg: 2.2,
+  leftfoot: 2, rightfoot: 2,
+  lefttoebase: 1.2, righttoebase: 1.2,
+};
+
+function getBoneRadius(name) {
+  const key = name.toLowerCase().replace(/[^a-z]/g, '');
+  for (const [pattern, r] of Object.entries(BONE_RADIUS)) {
+    if (key.includes(pattern) || pattern.includes(key)) return r;
+  }
+  if (key.match(/thumb|index|middle|ring|pinky|finger/)) return 0.6;
+  return 1.5;
+}
+
+// ---- State ----
+let allDatasets = {};
+let currentDataset = 'mixamo';
+let characters = [];
+let selectedChar = null;
+let selectedMotion = null;
+let motions = [];
+
+let selectedStyle = null;
+let selectedClip = null;
+let lastRetargetJobId = null;
+
+let scene, camera, renderer, controls;
+let clock = new THREE.Clock();
+let mixers = [];
+let isPlaying = true;
+let playbackSpeed = 1.0;
+const speeds = [0.25, 0.5, 1.0, 1.5, 2.0];
+let speedIdx = 2;
+let currentView = 'preview';
+let totalDuration = 0;
+let currentTime = 0;
+
+let modelEnabled = false;
+let selectedModelUrl = null;
+let fbxTemplateCache = {};
+let activeFbxGroup = null;
+let lastBvhResult = null;
+let lastBvhScene = null;
+let currentBvhSource = null;
+
+const capsuleGeoCache = {};
+const sphereGeo = new THREE.SphereGeometry(1, 16, 12);
+
+function getCapsuleGeo(length, radius) {
+  const key = `${length.toFixed(1)}_${radius.toFixed(1)}`;
+  if (!capsuleGeoCache[key]) {
+    capsuleGeoCache[key] = new THREE.CapsuleGeometry(radius, Math.max(0, length - radius * 2), 8, 16);
+  }
+  return capsuleGeoCache[key];
+}
+
+// ---- DOM refs ----
+const $datasetSelect = document.getElementById('dataset-select');
+const $datasetLabel = document.getElementById('dataset-label');
+const $retargetPanels = document.getElementById('retarget-panels');
+const $stylePanels = document.getElementById('style-panels');
+const $charSelect = document.getElementById('character-select');
+const $motionSelect = document.getElementById('motion-select');
+const $charLabel = document.getElementById('character-label');
+const $motionLabel = document.getElementById('motion-label');
+const $styleSelect = document.getElementById('style-select');
+const $styleLabel = document.getElementById('style-label');
+const $clipSelect = document.getElementById('clip-select');
+const $clipLabel = document.getElementById('clip-label');
+const $cmuPanels = document.getElementById('cmu-panels');
+const $cmuSubjectSelect = document.getElementById('cmu-subject-select');
+const $cmuSubjectLabel = document.getElementById('cmu-subject-label');
+const $cmuMotionSelect = document.getElementById('cmu-motion-select');
+const $cmuMotionLabel = document.getElementById('cmu-motion-label');
+const $targetSelect = document.getElementById('target-select');
+const $targetLabel = document.getElementById('target-label');
+const $btnRetarget = document.getElementById('btn-retarget');
+const $modelToggle = document.getElementById('model-toggle');
+const $modelSelect = document.getElementById('model-select');
+const $btnDownload = document.getElementById('btn-download');
+const $viewerContainer = document.getElementById('viewer-container');
+const $emptyState = document.getElementById('empty-state');
+const $loading = document.getElementById('loading');
+const $loadingText = document.getElementById('loading-text');
+const $playback = document.getElementById('playback');
+const $btnPlay = document.getElementById('btn-play');
+const $btnRestart = document.getElementById('btn-restart');
+const $timeline = document.getElementById('timeline');
+const $timelineFill = document.getElementById('timeline-fill');
+const $frameLabel = document.getElementById('frame-label');
+const $speedControl = document.getElementById('speed-control');
+const $statusText = document.getElementById('status-text');
+
+// ---- Init Three.js ----
+function initThree() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0a0f);
+
+  const gridHelper = new THREE.GridHelper(200, 40, 0x1a1a26, 0x1a1a26);
+  scene.add(gridHelper);
+
+  addLights(scene);
+
+  camera = new THREE.PerspectiveCamera(55, 1, 0.1, 2000);
+  camera.position.set(0, STANDARD_HIP_HEIGHT * 1.1, STANDARD_HIP_HEIGHT * 3);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+  $viewerContainer.appendChild(renderer.domElement);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, STANDARD_HIP_HEIGHT * 0.85, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.update();
+
+  handleResize();
+  window.addEventListener('resize', handleResize);
+}
+
+function addLights(s) {
+  s.add(new THREE.AmbientLight(0xc8c0e8, 0.6));
+  const key = new THREE.DirectionalLight(0xffeedd, 1.2);
+  key.position.set(5, 15, 8);
+  key.castShadow = true;
+  s.add(key);
+  const fill = new THREE.DirectionalLight(0x8888cc, 0.4);
+  fill.position.set(-6, 8, -4);
+  s.add(fill);
+  const rim = new THREE.DirectionalLight(0xaaccff, 0.5);
+  rim.position.set(0, 3, -12);
+  s.add(rim);
+}
+
+function handleResize() {
+  const rect = $viewerContainer.getBoundingClientRect();
+  renderer.setSize(rect.width, rect.height);
+  camera.aspect = rect.width / rect.height;
+  camera.updateProjectionMatrix();
+}
+
+function clearScene(s) {
+  if (activeFbxGroup && activeFbxGroup.parent === s) {
+    activeFbxGroup = null;
+  }
+  const roots = [];
+  s.children.forEach(child => {
+    if (child.userData && child.userData.isBVH) roots.push(child);
+  });
+  roots.forEach(root => {
+    root.traverse(obj => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+      }
+    });
+    s.remove(root);
+  });
+  mixers = [];
+  if (s === lastBvhScene) {
+    lastBvhResult = null;
+    lastBvhScene = null;
+  }
+}
+
+// ---- Capsule Body Builder ----
+function buildCapsuleBody(skeleton, color) {
+  const baseColor = new THREE.Color(color);
+  const jointMat = new THREE.MeshStandardMaterial({
+    color: baseColor.clone().offsetHSL(0, 0, 0.1),
+    metalness: 0.35, roughness: 0.45,
+    emissive: baseColor.clone().multiplyScalar(0.08),
+  });
+  const limbMat = new THREE.MeshStandardMaterial({
+    color: baseColor,
+    metalness: 0.25, roughness: 0.55,
+    emissive: baseColor.clone().multiplyScalar(0.05),
+  });
+
+  const UP = new THREE.Vector3(0, 1, 0);
+
+  for (const bone of skeleton.bones) {
+    const childBones = bone.children.filter(c => c.isBone);
+    if (childBones.length === 0 && bone.parent && bone.parent.isBone) {
+      const r = getBoneRadius(bone.name) * 0.8;
+      const tip = new THREE.Mesh(sphereGeo, jointMat.clone());
+      tip.scale.setScalar(r);
+      tip.userData.isBVH = true;
+      tip.castShadow = true;
+      bone.add(tip);
+      continue;
+    }
+
+    const isJunction = childBones.length > 1 ||
+      bone.name.toLowerCase().match(/hips|head|spine2|neck/);
+    if (isJunction) {
+      const r = getBoneRadius(bone.name);
+      const joint = new THREE.Mesh(sphereGeo, jointMat.clone());
+      joint.scale.setScalar(r);
+      joint.userData.isBVH = true;
+      joint.castShadow = true;
+      bone.add(joint);
+    }
+
+    for (const child of childBones) {
+      const offset = child.position;
+      const len = offset.length();
+      if (len < 0.5) continue;
+
+      const radius = Math.min(getBoneRadius(bone.name), getBoneRadius(child.name));
+      const capsule = new THREE.Mesh(
+        getCapsuleGeo(len, radius),
+        limbMat.clone()
+      );
+      capsule.position.copy(offset).multiplyScalar(0.5);
+      capsule.quaternion.setFromUnitVectors(UP, offset.clone().normalize());
+      capsule.userData.isBVH = true;
+      capsule.castShadow = true;
+      bone.add(capsule);
+    }
+  }
+}
+
+// ---- BVH Loading ----
+const STANDARD_HIP_HEIGHT = 100;
+
+function loadBVH(url, targetScene, color = 0x6c5ce7) {
+  return new Promise((resolve, reject) => {
+    const loader = new BVHLoader();
+    loader.load(url, async result => {
+      const rootBone = result.skeleton.bones[0];
+
+      const container = new THREE.Group();
+      container.userData.isBVH = true;
+      container.add(rootBone);
+
+      let hipY = null;
+      for (const track of result.clip.tracks) {
+        if (track.name.endsWith('.position') && track.values.length >= 3) {
+          hipY = track.values[1];
+          break;
+        }
+      }
+      if (hipY && hipY > 0) {
+        container.scale.setScalar(STANDARD_HIP_HEIGHT / hipY);
+      }
+
+      targetScene.add(container);
+      buildCapsuleBody(result.skeleton, color);
+
+      const mixer = new THREE.AnimationMixer(rootBone);
+      mixer.clipAction(result.clip).play();
+      mixers.push(mixer);
+
+      const bvhResult = { mixer, clip: result.clip, skeleton: result.skeleton };
+      lastBvhResult = bvhResult;
+      lastBvhScene = targetScene;
+
+      if (modelEnabled && selectedModelUrl) {
+        await applyFBXOverlay(targetScene, bvhResult);
+      }
+
+      resolve(bvhResult);
+    }, undefined, reject);
+  });
+}
+
+function frameCameraOnCharacter(cam, ctrl) {
+  cam.position.set(0, STANDARD_HIP_HEIGHT * 1.1, STANDARD_HIP_HEIGHT * 3);
+  ctrl.target.set(0, STANDARD_HIP_HEIGHT * 0.85, 0);
+  ctrl.update();
+}
+
+// ---- Model Overlay ----
+function loadModelTemplate(url) {
+  if (fbxTemplateCache[url]) return Promise.resolve(fbxTemplateCache[url]);
+  return new Promise((resolve, reject) => {
+    const loader = new GLTFLoader();
+    loader.load(url, gltf => {
+      fbxTemplateCache[url] = gltf.scene;
+      resolve(gltf.scene);
+    }, undefined, reject);
+  });
+}
+
+function cloneModel(template) {
+  return SkeletonUtils.clone(template);
+}
+
+function normalizeBoneName(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+const BONE_ALIAS = {
+  mixamorighips: 'hips', mixamorigspine: 'spine', mixamorigspine1: 'spine1',
+  mixamorigspine2: 'spine2', mixamorigneck: 'neck', mixamorighead: 'head',
+  mixamorigleftshoulder: 'leftshoulder', mixamorigrightshoulder: 'rightshoulder',
+  mixamorigleftarm: 'leftarm', mixamorigrightarm: 'rightarm',
+  mixamorigleftforearm: 'leftforearm', mixamorigrightforearm: 'rightforearm',
+  mixamoriglefthand: 'lefthand', mixamorigrighthand: 'righthand',
+  mixamorigleftupleg: 'leftupleg', mixamorigrightupleg: 'rightupleg',
+  mixamorigleftleg: 'leftleg', mixamorigrightleg: 'rightleg',
+  mixamorigleftfoot: 'leftfoot', mixamorigrightfoot: 'rightfoot',
+  mixamoriglefttoebase: 'lefttoebase', mixamorigrighttoebase: 'righttoebase',
+};
+
+const ACCESSORY_BONES = new Set([
+  'hair', 'haira', 'hairb', 'hat', 'hood', 'hood1',
+  'backpack', 'lbackpackstrap', 'rbackpackstrap',
+  'lsleeve', 'rsleeve', 'lhoodiestring', 'rhoodiestring',
+  'lhoodiestring1', 'lhoodiestring2', 'rhoodiestring1', 'rhoodiestring2',
+  'lfoottongue', 'rfoottongue', 'leftpantleg', 'rightpantleg',
+  'boyfacialanim', 'boyfacialanimjoint',
+]);
+
+function isVirtualBone(bone) {
+  return bone.name.endsWith('_virtual') ||
+    (bone.position.lengthSq() < 0.1 && bone.parent && bone.parent.isBone);
+}
+
+function buildBoneMap(bvhSkeleton, modelRoot) {
+  const modelBones = {};
+  let modelRootBone = null;
+  modelRoot.traverse(node => {
+    if (node.isBone) {
+      if (!modelRootBone) modelRootBone = node;
+      const raw = normalizeBoneName(node.name);
+      const alias = BONE_ALIAS[raw] || raw;
+      modelBones[alias] = node;
+      const stripped = raw.replace(/^mixamorig/, '');
+      if (stripped !== alias) modelBones[stripped] = node;
+    }
+  });
+
+  const map = {};
+  const usedModelBones = new Set();
+  // passthroughDown: virtual bone name → child bone name (compose down)
+  const passthroughDown = {};
+
+  // Pass 1: Map root BVH bone to root model bone
+  const bvhRoot = bvhSkeleton.bones[0];
+  if (bvhRoot && modelRootBone) {
+    map[bvhRoot.name] = modelRootBone;
+    usedModelBones.add(modelRootBone.name);
+  }
+
+  // Pass 2: Name-based matching for remaining bones
+  for (const bone of bvhSkeleton.bones) {
+    if (map[bone.name]) continue;
+    const bvhKey = normalizeBoneName(bone.name);
+    if (bvhKey.includes('split') || bvhKey.includes('end')) continue;
+    if (ACCESSORY_BONES.has(bvhKey)) continue;
+    if (bvhKey.includes('virtual')) continue;
+
+    const modelBone = modelBones[bvhKey];
+    if (modelBone && !usedModelBones.has(modelBone.name)) {
+      map[bone.name] = modelBone;
+      usedModelBones.add(modelBone.name);
+    }
+  }
+
+  // Pass 3: Identify passthrough bones and link to their first mapped descendant
+  for (const bone of bvhSkeleton.bones) {
+    if (map[bone.name]) continue;
+    if (!isVirtualBone(bone)) continue;
+
+    // Walk down to find first mapped child
+    let child = bone.children.find(c => c.isBone);
+    while (child) {
+      if (map[child.name]) {
+        passthroughDown[bone.name] = child.name;
+        break;
+      }
+      child = child.children.find(c => c.isBone);
+    }
+  }
+
+  map._passthroughDown = passthroughDown;
+
+  console.log('[Bone Map] Root:', bvhRoot?.name, '→', modelRootBone?.name);
+  console.log('[Bone Map] Mapped:', Object.entries(map)
+    .filter(([k]) => !k.startsWith('_')).length, 'bones');
+  console.log('[Bone Map] Passthrough (compose into child):', passthroughDown);
+
+  return map;
+}
+
+function captureRestPose(modelRoot) {
+  const restQuats = {};
+  const restPositions = {};
+  modelRoot.traverse(n => {
+    if (n.isBone) {
+      restQuats[n.name] = n.quaternion.clone();
+      restPositions[n.name] = n.position.clone();
+    }
+  });
+  return { restQuats, restPositions };
+}
+
+function remapBVHClipToModel(bvhClip, boneMap, modelRoot, restPose) {
+  const { restQuats, restPositions } = restPose || captureRestPose(modelRoot);
+  const passthroughDown = boneMap._passthroughDown || {};
+
+  let hipBone = null;
+  modelRoot.traverse(n => {
+    if (n.isBone && !hipBone) hipBone = n;
+  });
+  const hipBones = new Set();
+  if (hipBone) hipBones.add(hipBone.name);
+
+  // Index BVH quaternion tracks by bone name
+  const bvhQuatTracks = {};
+  for (const track of bvhClip.tracks) {
+    const dotIdx = track.name.lastIndexOf('.');
+    const boneName = track.name.substring(0, dotIdx);
+    const prop = track.name.substring(dotIdx + 1);
+    if (prop === 'quaternion') bvhQuatTracks[boneName] = track;
+  }
+
+  // Build set of child bones that receive passthrough composition
+  // childName → [list of virtual ancestor bone names in order from nearest to farthest]
+  const childReceivesFrom = {};
+  for (const [virtualName, childName] of Object.entries(passthroughDown)) {
+    if (!childReceivesFrom[childName]) childReceivesFrom[childName] = [];
+    childReceivesFrom[childName].push(virtualName);
+  }
+
+  // Compose passthrough rotations DOWN into child tracks:
+  // childCombined = virtual1 * virtual2 * ... * childOriginal
+  const composedTracks = {};
+  for (const [childName, virtualNames] of Object.entries(childReceivesFrom)) {
+    const childTrack = bvhQuatTracks[childName];
+    if (!childTrack) continue;
+
+    const virtualTracks = virtualNames
+      .map(vn => bvhQuatTracks[vn])
+      .filter(Boolean);
+    if (virtualTracks.length === 0) continue;
+
+    const numFrames = childTrack.values.length / 4;
+    const composed = new Float32Array(childTrack.values.length);
+    const qAcc = new THREE.Quaternion();
+    const qTmp = new THREE.Quaternion();
+
+    for (let f = 0; f < numFrames; f++) {
+      const i = f * 4;
+      qAcc.set(0, 0, 0, 1); // identity
+
+      // Apply virtual rotations in chain order (parent-most first)
+      for (const vTrack of virtualTracks) {
+        if (i < vTrack.values.length) {
+          qTmp.set(vTrack.values[i], vTrack.values[i+1], vTrack.values[i+2], vTrack.values[i+3]);
+          qAcc.multiply(qTmp);
+        }
+      }
+      // Then apply the child's own rotation
+      qTmp.set(childTrack.values[i], childTrack.values[i+1], childTrack.values[i+2], childTrack.values[i+3]);
+      qAcc.multiply(qTmp);
+
+      composed[i]   = qAcc.x;
+      composed[i+1] = qAcc.y;
+      composed[i+2] = qAcc.z;
+      composed[i+3] = qAcc.w;
+    }
+
+    composedTracks[childName] = { values: composed, times: childTrack.times };
+    console.log(`[Retarget] Composed ${virtualNames.join(' + ')} → ${childName}`);
+  }
+
+  const tracks = [];
+  const emittedQuats = new Set();
+  const tmpQ = new THREE.Quaternion();
+  const tmpRestQ = new THREE.Quaternion();
+
+  for (const track of bvhClip.tracks) {
+    const dotIdx = track.name.lastIndexOf('.');
+    const boneName = track.name.substring(0, dotIdx);
+    const prop = track.name.substring(dotIdx + 1);
+    const modelBone = boneMap[boneName];
+    if (!modelBone) continue;
+
+    if (prop === 'quaternion') {
+      if (emittedQuats.has(modelBone.name)) continue;
+      emittedQuats.add(modelBone.name);
+
+      const trackValues = composedTracks[boneName]
+        ? composedTracks[boneName].values
+        : track.values;
+      const trackTimes = composedTracks[boneName]
+        ? composedTracks[boneName].times
+        : track.times;
+
+      const rest = restQuats[modelBone.name];
+      const corrected = new Float32Array(trackValues.length);
+      for (let i = 0; i < trackValues.length; i += 4) {
+        tmpQ.set(trackValues[i], trackValues[i+1], trackValues[i+2], trackValues[i+3]);
+        if (rest) {
+          tmpRestQ.copy(tmpQ).multiply(rest);
+        } else {
+          tmpRestQ.copy(tmpQ);
+        }
+        corrected[i]   = tmpRestQ.x;
+        corrected[i+1] = tmpRestQ.y;
+        corrected[i+2] = tmpRestQ.z;
+        corrected[i+3] = tmpRestQ.w;
+      }
+      tracks.push(new THREE.QuaternionKeyframeTrack(
+        `${modelBone.name}.quaternion`, trackTimes, corrected
+      ));
+    } else if (prop === 'position' && hipBones.has(modelBone.name)) {
+      const modelRestPos = restPositions[modelBone.name];
+      const bvhFirstY = track.values.length >= 3 ? Math.abs(track.values[1]) : 1;
+      const modelRestY = modelRestPos ? Math.abs(modelRestPos.y) : 1;
+      const posScale = (modelRestY > 0.01 && bvhFirstY > 0.01) ? modelRestY / bvhFirstY : 1;
+
+      const scaledValues = new Float32Array(track.values.length);
+      for (let i = 0; i < track.values.length; i += 3) {
+        scaledValues[i]   = track.values[i]   * posScale;
+        scaledValues[i+1] = track.values[i+1] * posScale;
+        scaledValues[i+2] = track.values[i+2] * posScale;
+      }
+      tracks.push(new THREE.VectorKeyframeTrack(
+        `${modelBone.name}.position`, track.times, scaledValues
+      ));
+    }
+  }
+
+  return new THREE.AnimationClip('remapped', bvhClip.duration, tracks);
+}
+
+function removeFBXOverlay(targetScene) {
+  if (activeFbxGroup && activeFbxGroup.parent === targetScene) {
+    activeFbxGroup.traverse(obj => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+      }
+    });
+    targetScene.remove(activeFbxGroup);
+  }
+  activeFbxGroup = null;
+}
+
+async function loadSkinnedGLB(url, targetScene) {
+  return new Promise((resolve, reject) => {
+    const loader = new GLTFLoader();
+    loader.load(url, gltf => {
+      const model = gltf.scene;
+      model.userData.isBVH = true;
+
+      model.traverse(node => {
+        if (node.isMesh || node.isSkinnedMesh) {
+          node.castShadow = true;
+          node.receiveShadow = true;
+        }
+      });
+
+      const box = new THREE.Box3().setFromObject(model);
+      const modelHeight = box.max.y - box.min.y;
+      if (modelHeight > 0) {
+        const targetHeight = STANDARD_HIP_HEIGHT * 2;
+        const scale = targetHeight / modelHeight;
+        model.scale.setScalar(scale);
+
+        const scaledMinY = box.min.y * scale;
+        if (Math.abs(scaledMinY) > 5) {
+          model.position.y -= scaledMinY;
+        }
+      }
+
+      targetScene.add(model);
+      activeFbxGroup = model;
+
+      if (gltf.animations.length > 0) {
+        const mixer = new THREE.AnimationMixer(model);
+        // Play only the first animation to avoid conflicting blend
+        const clip = gltf.animations[0];
+        mixer.clipAction(clip).play();
+        mixers.push(mixer);
+        totalDuration = clip.duration;
+      }
+
+      frameCameraOnCharacter(camera, controls);
+      resolve(model);
+    }, undefined, reject);
+  });
+}
+
+async function tryBlenderSkinning(targetScene) {
+  if (!currentBvhSource || !selectedModelUrl) return false;
+
+  const modelFile = selectedModelUrl.split('/').pop().replace('.glb', '');
+  const body = { model: modelFile, ...currentBvhSource };
+
+  try {
+    $statusText.innerHTML = '<span class="status-dot busy"></span> generating Blender-skinned model...';
+
+    const res = await fetch(`${API}/api/skin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data.glb_url) {
+        await loadSkinnedGLB(`${API}${data.glb_url}`, targetScene);
+        toggleCapsuleVisibility(targetScene, false);
+        $statusText.innerHTML = '<span class="status-dot"></span> Blender-skinned model loaded';
+        return true;
+      }
+    } else {
+      const err = await res.json().catch(() => ({}));
+      console.warn('[Blender Skinning] Failed:', err.error, err.details);
+    }
+  } catch (err) {
+    console.warn('[Blender Skinning] Unavailable:', err);
+  }
+  return false;
+}
+
+async function applyFBXOverlay(targetScene, bvhResult) {
+  removeFBXOverlay(targetScene);
+  if (!modelEnabled || !selectedModelUrl || !bvhResult) return;
+
+  // Try Blender-quality skinning via backend
+  const blenderOk = await tryBlenderSkinning(targetScene);
+  if (blenderOk) return;
+
+  // Fallback: client-side bone-mapping overlay
+  console.log('[Model Overlay] Using JS bone-mapping fallback');
+  try {
+    const template = await loadModelTemplate(selectedModelUrl);
+    const modelClone = cloneModel(template);
+
+    modelClone.traverse(node => {
+      if (node.isMesh || node.isSkinnedMesh) {
+        node.castShadow = true;
+        node.receiveShadow = true;
+      }
+    });
+
+    const restPose = captureRestPose(template);
+    const boneMap = buildBoneMap(bvhResult.skeleton, modelClone);
+
+    const mappingEntries = Object.entries(boneMap).filter(([k]) => !k.startsWith('_'));
+    console.log('[Model Overlay] Bone mapping:', mappingEntries.map(
+      ([bvh, mdl]) => `${bvh} → ${mdl.name}`
+    ));
+
+    const remappedClip = remapBVHClipToModel(bvhResult.clip, boneMap, modelClone, restPose);
+
+    if (remappedClip.tracks.length === 0) {
+      console.warn('No bone mapping found between BVH and model');
+      return;
+    }
+
+    const container = new THREE.Group();
+    container.userData.isBVH = true;
+    container.add(modelClone);
+
+    const box = new THREE.Box3().setFromObject(modelClone);
+    const modelHeight = box.max.y - box.min.y;
+    if (modelHeight > 0) {
+      const scale = (STANDARD_HIP_HEIGHT * 2) / modelHeight;
+      container.scale.setScalar(scale);
+    }
+
+    targetScene.add(container);
+    activeFbxGroup = container;
+
+    const mixer = new THREE.AnimationMixer(modelClone);
+    mixer.clipAction(remappedClip).play();
+    mixers.push(mixer);
+
+    toggleCapsuleVisibility(targetScene, false);
+  } catch (err) {
+    console.warn('Model overlay failed:', err);
+  }
+}
+
+function toggleCapsuleVisibility(targetScene, visible) {
+  targetScene.traverse(obj => {
+    if (obj.userData.isBVH && obj.isMesh && obj !== activeFbxGroup) {
+      if (obj.parent && obj.parent.isBone) {
+        obj.visible = visible;
+      }
+    }
+  });
+}
+
+// ---- Render loop ----
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+
+  if (isPlaying) {
+    mixers.forEach(m => m.update(delta * playbackSpeed));
+    currentTime += delta * playbackSpeed;
+    if (totalDuration > 0 && currentTime > totalDuration) currentTime = currentTime % totalDuration;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  updateTimeline();
+}
+
+function updateTimeline() {
+  if (totalDuration > 0) {
+    const pct = (currentTime % totalDuration) / totalDuration * 100;
+    $timelineFill.style.width = pct + '%';
+    const frame = Math.floor((currentTime % totalDuration) * 30);
+    const totalFrames = Math.floor(totalDuration * 30);
+    $frameLabel.textContent = `${frame} / ${totalFrames}`;
+  }
+}
+
+// ---- Fetch Data ----
+async function fetchDatasets() {
+  const res = await fetch(`${API}/api/datasets`);
+  allDatasets = await res.json();
+  $datasetSelect.innerHTML = '';
+  for (const [id, ds] of Object.entries(allDatasets)) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = ds.label;
+    $datasetSelect.appendChild(opt);
+  }
+  $datasetSelect.value = 'mixamo';
+  switchDataset('mixamo');
+}
+
+function switchDataset(dsId) {
+  currentDataset = dsId;
+  const ds = allDatasets[dsId];
+  $datasetLabel.textContent = ds.label.split('(')[0].trim();
+
+  selectedChar = null; selectedMotion = null;
+  selectedStyle = null; selectedClip = null;
+  $charLabel.textContent = ''; $motionLabel.textContent = '';
+  $styleLabel.textContent = ''; $clipLabel.textContent = '';
+  $cmuSubjectLabel.textContent = ''; $cmuMotionLabel.textContent = '';
+  $btnDownload.style.display = 'none';
+
+  $retargetPanels.style.display = 'none';
+  $stylePanels.style.display = 'none';
+  $cmuPanels.style.display = 'none';
+
+  $targetLabel.textContent = '';
+  $btnRetarget.disabled = true;
+
+  if (ds.type === 'retargeting') {
+    $retargetPanels.style.display = '';
+    characters = ds.characters;
+    populateCharSelect($charSelect, 'Choose source character...');
+    populateCharSelect($targetSelect, 'Choose target character...');
+    $motionSelect.innerHTML = '<option value="" disabled selected>Choose a character first...</option>';
+  } else if (ds.type === 'cmu') {
+    $cmuPanels.style.display = '';
+    populateCmuSubjects(ds.subjects);
+    $cmuMotionSelect.innerHTML = '<option value="" disabled selected>Select a subject first...</option>';
+  } else {
+    $stylePanels.style.display = '';
+    populateStyleSelect(ds.styles);
+    $clipSelect.innerHTML = '<option value="" disabled selected>Select a style first...</option>';
+  }
+
+  currentView = 'preview';
+  clearScene(scene);
+  $emptyState.style.display = '';
+  $playback.style.display = 'none';
+}
+
+async function fetchCharacters() {
+  const res = await fetch(`${API}/api/characters`);
+  characters = await res.json();
+  populateCharSelect($charSelect, 'Choose a character...');
+}
+
+async function fetchMotions(character) {
+  const res = await fetch(`${API}/api/motions/${character}`);
+  motions = await res.json();
+  populateMotionSelect();
+}
+
+// ---- Render UI ----
+const charIcons = { 'Aj': '\u{1F9D0}', 'BigVegas': '\u{1F60E}', 'Kaya': '\u{1F483}', 'SportyGranny': '\u{1F9D1}', 'Goblin_m': '\u{1F47A}', 'Mousey_m': '\u{1F42D}', 'Mremireh_m': '\u{1F9B6}', 'Vampire_m': '\u{1F9DB}' };
+
+function populateCharSelect(selectEl, placeholder) {
+  selectEl.innerHTML = `<option value="" disabled selected>${placeholder}</option>`;
+  const chars = Array.isArray(characters) ? characters : Object.entries(characters).map(([name, info]) => ({name, ...info}));
+  chars.forEach(c => {
+    const icon = charIcons[c.name] || '\u25A2';
+    const groupLabel = c.name.endsWith('_m') ? `Group ${c.group} \u00B7 modified` : `Group ${c.group}`;
+    const opt = document.createElement('option');
+    opt.value = c.name;
+    opt.textContent = `${icon}  ${c.display_name}  \u2014  ${groupLabel}`;
+    selectEl.appendChild(opt);
+  });
+}
+
+function populateMotionSelect() {
+  $motionSelect.innerHTML = '<option value="" disabled selected>Choose a motion...</option>';
+  motions.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m;
+    opt.textContent = m;
+    $motionSelect.appendChild(opt);
+  });
+}
+
+function populateStyleSelect(styles) {
+  $styleSelect.innerHTML = '<option value="" disabled selected>Choose a style...</option>';
+  for (const [style, count] of Object.entries(styles)) {
+    const opt = document.createElement('option');
+    opt.value = style;
+    const n = typeof count === 'number' ? count : count.length;
+    const label = style.charAt(0).toUpperCase() + style.slice(1);
+    opt.textContent = `${label}  (${n} clips)`;
+    $styleSelect.appendChild(opt);
+  }
+}
+
+function populateClipSelect(clips) {
+  $clipSelect.innerHTML = '<option value="" disabled selected>Choose a clip...</option>';
+  clips.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c;
+    opt.textContent = c;
+    $clipSelect.appendChild(opt);
+  });
+}
+
+let cmuMotionsCache = {};
+
+function populateCmuSubjects(subjects) {
+  $cmuSubjectSelect.innerHTML = '<option value="" disabled selected>Choose a subject...</option>';
+  for (const [sid, info] of Object.entries(subjects)) {
+    const opt = document.createElement('option');
+    opt.value = sid;
+    opt.textContent = `Subject ${sid}  (${info.motion_count} motions)`;
+    $cmuSubjectSelect.appendChild(opt);
+  }
+}
+
+function populateCmuMotions(motions) {
+  $cmuMotionSelect.innerHTML = '<option value="" disabled selected>Choose a motion...</option>';
+  motions.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.file;
+    const desc = m.description ? ` \u2014 ${m.description}` : '';
+    opt.textContent = `${m.file}${desc}`;
+    $cmuMotionSelect.appendChild(opt);
+  });
+}
+
+// ---- Event Handlers ----
+$datasetSelect.addEventListener('change', () => {
+  switchDataset($datasetSelect.value);
+});
+
+$charSelect.addEventListener('change', () => {
+  const name = $charSelect.value;
+  selectedChar = name;
+  $charLabel.textContent = name;
+  document.getElementById('step-1').classList.add('done');
+  document.getElementById('step-2').classList.add('active');
+  fetchMotions(name);
+  selectedMotion = null;
+  $motionSelect.innerHTML = '<option value="" disabled selected>Choose a motion...</option>';
+  $motionLabel.textContent = '';
+  $btnDownload.style.display = 'none';
+  updateRetargetButton();
+});
+
+$targetSelect.addEventListener('change', () => {
+  const name = $targetSelect.value;
+  $targetLabel.textContent = name;
+  document.getElementById('step-3').classList.add('done');
+  updateRetargetButton();
+});
+
+function updateRetargetButton() {
+  const src = $charSelect.value;
+  const tgt = $targetSelect.value;
+  const mot = $motionSelect.value;
+  $btnRetarget.disabled = !(src && tgt && mot && src !== tgt);
+}
+
+$btnRetarget.addEventListener('click', async () => {
+  const src = $charSelect.value;
+  const tgt = $targetSelect.value;
+  const mot = $motionSelect.value;
+  if (!src || !tgt || !mot || src === tgt) return;
+
+  $btnRetarget.disabled = true;
+  $btnRetarget.textContent = 'Retargeting...';
+  $loading.style.display = 'flex';
+  $loadingText.textContent = `Retargeting ${mot} from ${src} to ${tgt}...`;
+  $statusText.innerHTML = '<span class="status-dot busy"></span> retargeting...';
+
+  try {
+    const res = await fetch(`${API}/api/retarget`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        source_character: src,
+        target_character: tgt,
+        motion: mot,
+      }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert(`Retargeting failed: ${data.error}\n${data.details || ''}`);
+      return;
+    }
+
+    $emptyState.style.display = 'none';
+    $playback.style.display = 'flex';
+    clearScene(scene);
+    currentTime = 0;
+
+    lastRetargetJobId = data.job_id;
+    currentBvhSource = { job_id: data.job_id };
+    const resultUrl = `${API}/api/result/${data.job_id}`;
+    const { clip } = await loadBVH(resultUrl, scene, 0x00cec9);
+    totalDuration = clip.duration;
+    frameCameraOnCharacter(camera, controls);
+    $btnDownload.style.display = 'inline-flex';
+    $statusText.innerHTML = `<span class="status-dot"></span> ${src} \u2192 ${tgt} \u2014 ${mot}`;
+    handleResize();
+  } catch (err) {
+    alert(`Retargeting error: ${err.message}`);
+  } finally {
+    $loading.style.display = 'none';
+    $btnRetarget.textContent = 'Retarget Motion';
+    updateRetargetButton();
+  }
+});
+
+$styleSelect.addEventListener('change', async () => {
+  selectedStyle = $styleSelect.value;
+  $styleLabel.textContent = selectedStyle;
+  document.getElementById('step-style-1').classList.add('done');
+  document.getElementById('step-style-2').classList.add('active');
+  const ds = allDatasets[currentDataset];
+  populateClipSelect(ds.styles[selectedStyle]);
+  selectedClip = null;
+  $clipLabel.textContent = '';
+});
+
+$clipSelect.addEventListener('change', async () => {
+  selectedClip = $clipSelect.value;
+  $clipLabel.textContent = selectedClip;
+  document.getElementById('step-style-2').classList.add('done');
+  const url = `${API}/api/style_motions/${currentDataset}/${encodeURIComponent(selectedClip)}`;
+  $emptyState.style.display = 'none';
+  $playback.style.display = 'flex';
+  clearScene(scene);
+  currentTime = 0;
+  currentBvhSource = { dataset: currentDataset, clip: selectedClip };
+  const { clip } = await loadBVH(url, scene, 0x6c5ce7);
+  totalDuration = clip.duration;
+  frameCameraOnCharacter(camera, controls);
+  handleResize();
+});
+
+$cmuSubjectSelect.addEventListener('change', async () => {
+  const subj = $cmuSubjectSelect.value;
+  $cmuSubjectLabel.textContent = `Subject ${subj}`;
+  document.getElementById('step-cmu-1').classList.add('done');
+  document.getElementById('step-cmu-2').classList.add('active');
+  $cmuMotionLabel.textContent = '';
+
+  if (!cmuMotionsCache[subj]) {
+    const res = await fetch(`${API}/api/cmu/motions/${subj}`);
+    cmuMotionsCache[subj] = await res.json();
+  }
+  populateCmuMotions(cmuMotionsCache[subj]);
+});
+
+$cmuMotionSelect.addEventListener('change', async () => {
+  const subj = $cmuSubjectSelect.value;
+  const motion = $cmuMotionSelect.value;
+  $cmuMotionLabel.textContent = motion;
+  document.getElementById('step-cmu-2').classList.add('done');
+  const url = `${API}/api/cmu/bvh/${subj}/${encodeURIComponent(motion)}`;
+  $emptyState.style.display = 'none';
+  $playback.style.display = 'flex';
+  clearScene(scene);
+  currentTime = 0;
+  currentBvhSource = { cmu_subject: subj, cmu_motion: motion };
+  const { clip } = await loadBVH(url, scene, 0x00b894);
+  totalDuration = clip.duration;
+  frameCameraOnCharacter(camera, controls);
+  handleResize();
+});
+
+$motionSelect.addEventListener('change', async () => {
+  const motion = $motionSelect.value;
+  selectedMotion = motion;
+  $motionLabel.textContent = motion;
+  document.getElementById('step-2').classList.add('done');
+  document.getElementById('step-3').classList.add('active');
+  updateRetargetButton();
+
+  if (selectedChar && selectedMotion) {
+    await showPreview();
+  }
+});
+
+async function showPreview() {
+  if (!selectedChar || !selectedMotion) return;
+
+  lastRetargetJobId = null;
+  $emptyState.style.display = 'none';
+  $playback.style.display = 'flex';
+
+  clearScene(scene);
+  currentTime = 0;
+  currentBvhSource = { character: selectedChar, motion: selectedMotion };
+
+  const url = `${API}/api/bvh/${selectedChar}/${encodeURIComponent(selectedMotion)}`;
+  const { clip } = await loadBVH(url, scene, 0x6c5ce7);
+  totalDuration = clip.duration;
+  frameCameraOnCharacter(camera, controls);
+  $btnDownload.style.display = 'inline-flex';
+  $statusText.innerHTML = `<span class="status-dot"></span> ${selectedChar} \u2014 ${selectedMotion}`;
+
+  handleResize();
+}
+
+// ---- Wiring ----
+$btnDownload.addEventListener('click', () => {
+  if (lastRetargetJobId) {
+    window.open(`${API}/api/result/${lastRetargetJobId}/download`);
+  } else if (selectedChar && selectedMotion) {
+    window.open(`${API}/api/bvh/${selectedChar}/${encodeURIComponent(selectedMotion)}`);
+  }
+});
+
+$btnPlay.addEventListener('click', () => {
+  isPlaying = !isPlaying;
+  $btnPlay.innerHTML = isPlaying ? '&#9646;&#9646;' : '&#9654;';
+});
+
+$btnRestart.addEventListener('click', () => {
+  currentTime = 0;
+  mixers.forEach(m => {
+    m.setTime(0);
+  });
+});
+
+$timeline.addEventListener('click', e => {
+  const rect = $timeline.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  currentTime = pct * totalDuration;
+  mixers.forEach(m => m.setTime(currentTime));
+});
+
+$speedControl.addEventListener('click', () => {
+  speedIdx = (speedIdx + 1) % speeds.length;
+  playbackSpeed = speeds[speedIdx];
+  $speedControl.textContent = playbackSpeed + 'x';
+});
+
+// ---- Model panel ----
+const MODEL_NAMES = {
+  'character_01.glb': 'Character 01',
+  'character_02.glb': 'Character 02',
+  'character_03.glb': 'AJ',
+  'character_04.glb': 'Character 04',
+  'character_05.glb': 'Character 05',
+  'character_06.glb': 'Character 06',
+  'character_07.glb': 'Character 07',
+};
+
+async function fetchModels() {
+  try {
+    const res = await fetch(`${API}/api/models`);
+    const models = await res.json();
+    $modelSelect.innerHTML = '<option value="" disabled selected>Choose a character model...</option>';
+    models.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.url;
+      const name = MODEL_NAMES[m.file] || m.file.replace('.glb', '');
+      opt.textContent = `${name}  (${m.size_mb} MB)`;
+      $modelSelect.appendChild(opt);
+    });
+  } catch (e) {
+    console.warn('Failed to fetch models:', e);
+  }
+}
+
+$modelToggle.addEventListener('change', async () => {
+  modelEnabled = $modelToggle.checked;
+  document.getElementById('step-model').classList.toggle('active', modelEnabled);
+  if (modelEnabled && selectedModelUrl && lastBvhResult && lastBvhScene) {
+    await applyFBXOverlay(lastBvhScene, lastBvhResult);
+  } else if (!modelEnabled && lastBvhScene) {
+    removeFBXOverlay(lastBvhScene);
+    toggleCapsuleVisibility(lastBvhScene, true);
+  }
+});
+
+$modelSelect.addEventListener('change', async () => {
+  selectedModelUrl = $modelSelect.value;
+  if (modelEnabled && lastBvhResult && lastBvhScene) {
+    await applyFBXOverlay(lastBvhScene, lastBvhResult);
+  }
+});
+
+// ---- Boot ----
+initThree();
+animate();
+fetchDatasets();
+fetchModels();
+</script>
+</body>
+</html>
